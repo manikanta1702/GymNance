@@ -93,11 +93,15 @@ export default function Landing() {
           <div
             className="
               grid
-              grid-cols-1
-              lg:grid-cols-2
+              grid-cols-[1.1fr_1fr]
               items-center
-              gap-8
-              lg:gap-0
+              gap-x-2
+              gap-y-8
+              sm:gap-x-6
+              sm:gap-y-10
+              lg:grid-cols-2
+              lg:gap-x-0
+              lg:gap-y-0
             "
           >
 
@@ -105,17 +109,19 @@ export default function Landing() {
                 LEFT SIDE — TEXT
                ================================================= */}
 
-            <div className="max-w-2xl">
+            <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:max-w-2xl">
 
               {/* Eyebrow */}
               <p
                 className="
                   text-[#D4AF37]
                   font-semibold
-                  tracking-[0.25em]
-                  text-xs
+                  tracking-[0.16em]
+                  text-[10px]
+                  sm:tracking-[0.25em]
                   sm:text-sm
-                  mb-5
+                  mb-3
+                  sm:mb-5
                 "
               >
                 YOUR FITNESS. YOUR JOURNEY.
@@ -125,7 +131,7 @@ export default function Landing() {
               {/* Main heading */}
               <h1
                 className="
-                  text-5xl
+                  text-[2rem]
                   sm:text-6xl
                   lg:text-7xl
                   xl:text-8xl
@@ -145,11 +151,36 @@ export default function Landing() {
 
               </h1>
 
+            </div>
+
+
+            {/* 3D DUMBBELL — beside the heading on mobile, right column on laptop */}
+            <div
+              className="
+                relative
+                h-[170px]
+                sm:h-[300px]
+                w-full
+                lg:col-start-2
+                lg:row-start-1
+                lg:row-span-2
+                lg:h-[650px]
+              "
+            >
+              <div className="absolute inset-0">
+                <ThreeScene />
+              </div>
+            </div>
+
+
+            {/* DESCRIPTION + BUTTONS + STATS */}
+            <div className="col-span-2 min-w-0 lg:col-start-1 lg:row-start-2 lg:max-w-2xl">
 
               {/* Description */}
               <p
                 className="
-                  mt-7
+                  mt-0
+                  lg:mt-7
                   max-w-xl
                   text-[#A8A3B2]
                   text-base
@@ -377,27 +408,6 @@ export default function Landing() {
 
             </div>
 
-
-            {/* =================================================
-                RIGHT SIDE — 3D
-               ================================================= */}
-
-            <div
-              className="
-                relative
-                h-[420px]
-                sm:h-[520px]
-                lg:h-[650px]
-                w-full
-              "
-            >
-
-              {/* 3D scene */}
-              <div className="absolute inset-0">
-                <ThreeScene />
-              </div>
-
-            </div>
 
           </div>
 

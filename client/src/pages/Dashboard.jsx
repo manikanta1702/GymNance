@@ -16,7 +16,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import workouts from "../data/workouts";
 
-const API_URL = "http://localhost:5000";
+import { API_URL } from "../api";
 
 const GYM_TIMEZONE = "Asia/Kolkata";
 
@@ -1038,7 +1038,11 @@ export default function Dashboard() {
                     key={workout.id}
                     onClick={() => {
 
-                      if (workout.workout_id) {
+                      if (workout.workout_id < 0) {
+                        navigate(
+                          "/app/workouts/custom"
+                        );
+                      } else if (workout.workout_id) {
                         navigate(
                           `/app/workouts/${workout.workout_id}`
                         );

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { API_URL } from "../api";
 import {
   Activity,
   BarChart3,
@@ -29,7 +30,7 @@ export default function Progress() {
       setError("");
 
       const response = await fetch(
-        "http://localhost:5000/api/workouts/progress",
+        `${API_URL}/api/workouts/progress`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

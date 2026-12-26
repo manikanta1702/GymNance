@@ -8,7 +8,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-const API_URL = "http://localhost:5000";
+import { API_URL } from "../api";
 
 const STORAGE_KEY = "gymnance_ai_chat";
 

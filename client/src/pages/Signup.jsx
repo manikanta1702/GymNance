@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { API_URL } from "../api";
 import { useNavigate } from "react-router-dom";
 import {
   Eye,
@@ -68,6 +69,11 @@ export default function Signup() {
       return;
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(emailValue)) {
+      setError("Enter a valid email address.");
+      return;
+    }
+
     if (passwordValue !== confirmPasswordValue) {
       setError("Passwords do not match.");
       return;
@@ -86,7 +92,7 @@ export default function Signup() {
       // =========================
 
       const response = await fetch(
-        "http://localhost:5000/api/auth/signup",
+        `${API_URL}/api/auth/signup`,
         {
           method: "POST",
           headers: {
@@ -113,17 +119,18 @@ export default function Signup() {
       // SUCCESS
       // =========================
 
-      setSuccess("Account created successfully!");
+      setSuccess(
+        "Account created. Check your email to verify your account."
+      );
 
       // Clear form
       setFullName("");
-      setEmail("");
       setPassword("");
       setConfirmPassword("");
 
-      // Go to login
+      // Go to the email verification page
       setTimeout(() => {
-        navigate("/login");
+        navigate(`/verify-email?email=${encodeURIComponent(emailValue)}`);
       }, 1200);
     } catch (error) {
       console.error("Signup error:", error);

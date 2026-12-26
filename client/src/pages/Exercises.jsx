@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import exercises from "../data/exercises";
+import ExerciseVideo from "../components/ExerciseVideo";
 
 const filters = [
   "All",
@@ -407,40 +408,19 @@ export default function Exercises() {
 </div>
 
 {/* Video */}
-<div className="mt-7">
-  <p className="text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">
-    Demonstration
-  </p>
+            <div className="mt-7">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">
+                Demonstration
+              </p>
 
-  <h3 className="mt-2 text-lg font-bold">
-    Watch how to perform
-  </h3>
+              <h3 className="mt-2 text-lg font-bold">
+                Watch how to perform
+              </h3>
 
-  <div className="mt-4 flex aspect-video items-center justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-black/40">
-    {selectedExercise.videoUrl ? (
-      <iframe
-        src={selectedExercise.videoUrl}
-        title={`${selectedExercise.name} demonstration`}
-        className="h-full w-full"
-        allowFullScreen
-      />
-    ) : (
-      <div className="text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#D4AF37]/20 bg-[#D4AF37]/10">
-          <Dumbbell size={22} className="text-[#D4AF37]" />
-        </div>
-
-        <p className="mt-4 text-sm font-semibold">
-          Video demonstration coming soon
-        </p>
-
-        <p className="mt-1 text-xs text-[#5E5964]">
-          GymNance exercise videos will be added here.
-        </p>
-      </div>
-    )}
-  </div>
-</div>
+              <div className="mt-4 aspect-video overflow-hidden rounded-2xl border border-white/[0.08] bg-black/40">
+                <ExerciseVideo exercise={selectedExercise} />
+              </div>
+            </div>
             <button
               onClick={() => setSelectedExercise(null)}
               className="mt-6 w-full rounded-xl bg-[#D4AF37] py-3.5 text-sm font-bold text-[#070609] transition hover:bg-[#F3D58A]"

@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Dumbbell,
   ClipboardList,
+  NotebookPen,
   Apple,
   History,
   TrendingUp,
@@ -13,13 +14,26 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
 
   const user = JSON.parse(localStorage.getItem("user") || "null");
+
+  const hasToken = Boolean(localStorage.getItem("token"));
+
+  // Redirect to login when there is no auth token.
+  useEffect(() => {
+    if (!hasToken) {
+      navigate("/login", { replace: true });
+    }
+  }, [hasToken, navigate]);
+
+  if (!hasToken) {
+    return null;
+  }
 
   const navigation = [
     {
@@ -36,6 +50,11 @@ export default function AppLayout() {
       name: "Workouts",
       path: "/app/workouts",
       icon: ClipboardList,
+    },
+    {
+      name: "My Workouts",
+      path: "/app/workouts/custom",
+      icon: NotebookPen,
     },
     {
       name: "Nutrition",

@@ -6,12 +6,12 @@ import {
   CheckCircle2,
   Clock3,
   Dumbbell,
-  Play,
   Target,
   TriangleAlert,
 } from "lucide-react";
 
 import exercises from "../data/exercises";
+import ExerciseVideo from "../components/ExerciseVideo";
 
 export default function ExerciseDetails() {
   const { id } = useParams();
@@ -73,42 +73,8 @@ export default function ExerciseDetails() {
           {/* Video / Visual */}
           <div className="relative overflow-hidden rounded-3xl border border-[#D4AF37]/15 bg-gradient-to-br from-[#D4AF37]/10 via-white/[0.025] to-purple-900/10">
 
-            <div className="aspect-video flex items-center justify-center">
-
-              {exercise.videoUrl ? (
-                <iframe
-                  src={exercise.videoUrl}
-                  title={`${exercise.name} demonstration`}
-                  className="h-full w-full"
-                  allowFullScreen
-                />
-              ) : (
-                <div className="px-6 text-center">
-
-                  <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-[#D4AF37]/20 bg-[#D4AF37]/10 shadow-[0_0_45px_rgba(212,175,55,0.08)]">
-                    <Play
-                      size={28}
-                      fill="currentColor"
-                      className="ml-1 text-[#D4AF37]"
-                    />
-                  </div>
-
-                  <p className="mt-5 text-lg font-bold">
-                    Exercise Demonstration
-                  </p>
-
-                  <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#8F8998]">
-                    A demonstration video for this exercise will be available
-                    here.
-                  </p>
-
-                  <span className="mt-4 inline-block rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1 text-[10px] uppercase tracking-[0.15em] text-[#5E5964]">
-                    Video coming soon
-                  </span>
-
-                </div>
-              )}
-
+                        <div className="aspect-video">
+              <ExerciseVideo exercise={exercise} />
             </div>
 
           </div>
@@ -409,12 +375,12 @@ export default function ExerciseDetails() {
               </p>
             </div>
 
-            <button
-              type="button"
-              className="shrink-0 rounded-xl bg-[#D4AF37] px-6 py-3.5 text-sm font-bold text-[#070609] transition hover:bg-[#F3D58A]"
+            <Link
+              to={`/app/exercises/${exercise.id}/form-check`}
+              className="shrink-0 rounded-xl bg-[#D4AF37] px-6 py-3.5 text-center text-sm font-bold text-[#070609] transition hover:bg-[#F3D58A]"
             >
-              AI Form Check — Coming Soon
-            </button>
+              Start AI Form Check
+            </Link>
 
           </div>
 

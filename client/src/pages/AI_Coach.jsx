@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { API_URL } from "../api";
 import {
   Bot,
   Sparkles,
@@ -136,7 +137,7 @@ export default function AICoach() {
       const token = localStorage.getItem("token");
 
       const response = await fetch(
-        "http://localhost:5000/api/ai-coach/recommendation",
+        `${API_URL}/api/ai-coach/recommendation`,
         {
           method: "POST",
 

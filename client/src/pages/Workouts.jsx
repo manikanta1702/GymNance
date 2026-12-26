@@ -292,7 +292,7 @@ export default function Workouts() {
           <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#D4AF37]">
-                Coming Next
+                Custom Builder
               </p>
 
               <h2 className="mt-2 text-2xl font-black">
@@ -305,12 +305,13 @@ export default function Workouts() {
               </p>
             </div>
 
-            <button
-              type="button"
-              className="shrink-0 rounded-xl border border-[#D4AF37]/20 bg-[#D4AF37]/10 px-6 py-3.5 text-sm font-bold text-[#D4AF37] transition hover:bg-[#D4AF37]/15"
+            <Link
+              to="/app/workouts/custom"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-3.5 text-sm font-bold text-[#070609] transition hover:bg-[#F3D58A]"
             >
-              Custom Workout — Coming Soon
-            </button>
+              Open Custom Workouts
+              <ArrowRight size={16} />
+            </Link>
           </div>
         </section>
 

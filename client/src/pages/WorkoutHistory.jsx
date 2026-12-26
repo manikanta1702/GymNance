@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API_URL } from "../api";
 import {
   Activity,
   CalendarDays,
@@ -28,7 +29,7 @@ export default function WorkoutHistory() {
       setError("");
 
       const response = await fetch(
-        "http://localhost:5000/api/workouts/history",
+        `${API_URL}/api/workouts/history`,
         {
           method: "GET",
           headers: {

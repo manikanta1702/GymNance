@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { API_URL } from "../api";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, ArrowRight, Dumbbell } from "lucide-react";
 
@@ -27,7 +28,7 @@ export default function Login() {
     setLoading(true);
 
     const response = await fetch(
-      "http://localhost:5000/api/auth/login",
+      `${API_URL}/api/auth/login`,
       {
         method: "POST",
         headers: {
@@ -43,6 +44,11 @@ export default function Login() {
     const data = await response.json();
 
     if (!response.ok) {
+      if (data.needsVerification) {
+        navigate("/verify-email", { state: { email } });
+        return;
+      }
+
       setError(data.message || "Login failed.");
       return;
     }

@@ -1952,9 +1952,17 @@ const exerciseDetails = {
   },
 };
 
-const completeExercises = exercises.map((exercise) => ({
-  ...exercise,
-  ...(exerciseDetails[exercise.id] || {}),
-}));
+const completeExercises = exercises.map((exercise) => {
+  const details = exerciseDetails[exercise.id] || {};
+
+  return {
+    ...exercise,
+    ...details,
+    videoUrl:
+      details.videoUrl ||
+      exercise.videoUrl ||
+      `/videos/exercise-${exercise.id}.mp4`,
+  };
+});
 
 export default completeExercises;

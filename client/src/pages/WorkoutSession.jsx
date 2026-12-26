@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { API_URL } from "../api";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -14,13 +15,82 @@ import {
 import workouts from "../data/workouts";
 import exercises from "../data/exercises";
 
-export default function WorkoutSession() {
+export default function WorkoutSession({ custom = false }) {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const [customWorkout, setCustomWorkout] = useState(null);
+  const [customLoading, setCustomLoading] = useState(custom);
+  const [customError, setCustomError] = useState("");
+
+  // Custom workouts are loaded from the database.
+  useEffect(() => {
+    if (!custom) return;
+
+    let active = true;
+
+    const loadCustomWorkout = async () => {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      try {
+        setCustomLoading(true);
+        setCustomError("");
+
+        const response = await fetch(
+          `${API_URL}/api/workouts/custom/${id}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+
+        if (response.status === 401 || response.status === 403) {
+          navigate("/login", { replace: true });
+          return;
+        }
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to load custom workout");
+        }
+
+        if (active) setCustomWorkout(data.workout);
+      } catch (error) {
+        if (active) {
+          setCustomError(error.message || "Failed to load custom workout");
+        }
+      } finally {
+        if (active) setCustomLoading(false);
+      }
+    };
+
+    loadCustomWorkout();
+
+    return () => {
+      active = false;
+    };
+  }, [custom, id, navigate]);
+
   const workout = useMemo(() => {
+    if (custom) {
+      if (!customWorkout) return null;
+
+      return {
+        id: -customWorkout.id,
+        name: customWorkout.name,
+        category: "Custom",
+        description: customWorkout.description,
+        exercises: customWorkout.exercises.map((item) => item.exerciseId),
+      };
+    }
+
     return workouts.find((item) => item.id === Number(id));
-  }, [id]);
+  }, [custom, customWorkout, id]);
 
   const workoutExercises = useMemo(() => {
     if (!workout) return [];
@@ -48,24 +118,91 @@ export default function WorkoutSession() {
       ]
     }
   */
-  const [exerciseSets, setExerciseSets] = useState(() => {
-    const initialSets = {};
-
-    workoutExercises.forEach((exercise) => {
-      initialSets[exercise.id] = [
-        {
-          weight: "",
-          reps: "",
-          completed: false,
-        },
-      ];
-    });
-
-    return initialSets;
-  });
+  const [exerciseSets, setExerciseSets] = useState({});
 
   // Saving state
   const [isSaving, setIsSaving] = useState(false);
+
+  // Build the set rows when the workout (built-in or custom) is ready.
+  useEffect(() => {
+    if (!workout) return;
+
+    setExerciseSets((previous) => {
+      if (Object.keys(previous).length > 0) return previous;
+
+      const initialSets = {};
+
+      workoutExercises.forEach((item) => {
+        const planned = customWorkout?.exercises?.find(
+          (entry) => entry.exerciseId === item.id
+        );
+
+        if (planned) {
+          const plannedSets = Math.max(1, Number(planned.sets) || 1);
+          const plannedReps = Number(planned.reps) || "";
+          const plannedWeight = Number(planned.weight)
+            ? String(Number(planned.weight))
+            : "";
+
+          initialSets[item.id] = Array.from({ length: plannedSets }, () => ({
+            weight: plannedWeight,
+            reps: plannedReps === "" ? "" : String(plannedReps),
+            completed: false,
+          }));
+        } else {
+          initialSets[item.id] = [
+            {
+              weight: "",
+              reps: "",
+              completed: false,
+            },
+          ];
+        }
+      });
+
+      return initialSets;
+    });
+  }, [workout, workoutExercises, customWorkout]);
+
+  if (custom && customLoading) {
+    return (
+      <div className="min-h-screen bg-[#070609] px-5 py-10 text-[#F7F3EA] sm:px-8">
+        <div className="mx-auto max-w-3xl text-center">
+          <Dumbbell size={40} className="mx-auto text-[#D4AF37]" />
+
+          <h1 className="mt-5 text-3xl font-black">Loading workout...</h1>
+
+          <p className="mt-3 text-sm text-[#8F8998]">
+            Getting your custom workout ready.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (custom && customError) {
+    return (
+      <div className="min-h-screen bg-[#070609] px-5 py-10 text-[#F7F3EA] sm:px-8">
+        <div className="mx-auto max-w-3xl text-center">
+          <Dumbbell size={40} className="mx-auto text-[#D4AF37]" />
+
+          <h1 className="mt-5 text-3xl font-black">
+            Could not load workout
+          </h1>
+
+          <p className="mt-3 text-sm text-[#8F8998]">{customError}</p>
+
+          <Link
+            to="/app/workouts/custom"
+            className="mt-7 inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-3 text-sm font-bold text-[#070609]"
+          >
+            <ArrowLeft size={16} />
+            Back to My Workouts
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!workout) {
     return (
@@ -308,7 +445,7 @@ const totalVolume = Object.values(exerciseSets).reduce(
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/workouts/sessions",
+        `${API_URL}/api/workouts/sessions`,
         {
           method: "POST",
 
@@ -353,7 +490,9 @@ const totalVolume = Object.values(exerciseSets).reduce(
       // Move to workout summary only
       // after successful database save
       navigate(
-        `/app/workouts/${workout.id}/summary`,
+        custom
+          ? `/app/workouts/custom/${customWorkout.id}/summary`
+          : `/app/workouts/${workout.id}/summary`,
         {
           state: {
             summary,
@@ -389,7 +528,7 @@ const totalVolume = Object.values(exerciseSets).reduce(
         <div className="flex items-center justify-between gap-4">
 
           <Link
-            to={`/app/workouts/${workout.id}`}
+            to={custom ? "/app/workouts/custom" : `/app/workouts/${workout.id}`}
             className="inline-flex items-center gap-2 text-sm text-[#8F8998] transition hover:text-[#D4AF37]"
           >
             <ArrowLeft size={16} />
