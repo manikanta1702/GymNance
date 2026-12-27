@@ -6,6 +6,8 @@
 
 html {
   background: #070609;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -14,9 +16,33 @@ body {
   font-family: Inter, system-ui, sans-serif;
   background: #070609;
   color: #f7f3ea;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
 }
 
 button,
-a {
+a,
+input,
+select,
+textarea {
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Stop iOS Safari from zooming when an input is focused. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Phone notch and home bar spacing. */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
 }

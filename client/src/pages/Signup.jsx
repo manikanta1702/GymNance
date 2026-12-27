@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { API_URL } from "../api";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import BackButton from "../components/BackButton";
 import {
   Eye,
   EyeOff,
@@ -120,7 +121,7 @@ export default function Signup() {
       // =========================
 
       setSuccess(
-        "Account created. Check your email to verify your account."
+        "Account created. Enter the 6-digit code we sent to your email."
       );
 
       // Clear form
@@ -143,7 +144,7 @@ export default function Signup() {
   };
 
   return (
-    <main className="min-h-screen bg-[#070609] text-[#F7F3EA] relative overflow-hidden">
+    <main className="min-h-dvh bg-[#070609] text-[#F7F3EA] relative overflow-hidden">
 
       {/* =========================
           BACKGROUND GLOWS
@@ -203,12 +204,9 @@ export default function Signup() {
 
       <header className="absolute top-0 left-0 right-0 z-20">
 
-        <div className="max-w-7xl mx-auto px-6 py-6">
+        <div className="max-w-7xl mx-auto px-6 py-6 flex items-center justify-between gap-4">
 
-          <a
-            href="/"
-            className="text-2xl sm:text-3xl font-black tracking-tight"
-          >
+          <Link to="/" className="text-2xl sm:text-3xl font-black tracking-tight">
             <span className="text-[#F7F3EA]">
               Gym
             </span>
@@ -216,7 +214,9 @@ export default function Signup() {
             <span className="text-[#D4AF37]">
               Nance
             </span>
-          </a>
+          </Link>
+
+          <BackButton to="/" />
 
         </div>
 
@@ -230,7 +230,7 @@ export default function Signup() {
         className="
           relative
           z-10
-          min-h-screen
+          min-h-dvh
           flex
           items-center
           justify-center
@@ -660,27 +660,15 @@ export default function Signup() {
 
                   I agree to the{" "}
 
-                  <a
-                    href="#"
-                    className="
-                      text-[#D4AF37]
-                      hover:text-[#F3D58A]
-                    "
-                  >
+                  <span className="text-[#D4AF37]">
                     Terms of Service
-                  </a>
+                  </span>
 
                   {" "}and{" "}
 
-                  <a
-                    href="#"
-                    className="
-                      text-[#D4AF37]
-                      hover:text-[#F3D58A]
-                    "
-                  >
+                  <span className="text-[#D4AF37]">
                     Privacy Policy
-                  </a>.
+                  </span>.
 
                 </span>
 
@@ -756,8 +744,8 @@ export default function Signup() {
 
               Already have an account?{" "}
 
-              <a
-                href="/login"
+              <Link
+                to="/login"
                 className="
                   text-[#D4AF37]
                   font-semibold
@@ -766,7 +754,7 @@ export default function Signup() {
                 "
               >
                 Sign in
-              </a>
+              </Link>
 
             </p>
 

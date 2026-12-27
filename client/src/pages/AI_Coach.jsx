@@ -192,7 +192,7 @@ export default function AICoach() {
   const analysis = coachData?.analysis;
 
   return (
-    <div className="min-h-screen bg-[#08070b] px-5 py-8 text-[#f7f3ea] sm:px-8 lg:px-10">
+    <div className="min-h-dvh bg-[#08070b] px-5 py-8 text-[#f7f3ea] sm:px-8 lg:px-10">
 
       {/* ==========================================
           BACKGROUND

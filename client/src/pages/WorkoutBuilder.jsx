@@ -268,7 +268,7 @@ export default function WorkoutBuilder() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#070609] px-4 py-6 pb-32 text-[#F7F3EA] sm:px-8 sm:py-8 lg:px-10 lg:pb-8">
+    <div className="relative min-h-dvh overflow-x-hidden bg-[#070609] px-4 py-6 pb-32 text-[#F7F3EA] sm:px-8 sm:py-8 lg:px-10 lg:pb-8">
       {/* Background glow */}
       <div className="pointer-events-none absolute right-[-180px] top-[-180px] h-[450px] w-[450px] rounded-full bg-purple-900/15 blur-[150px]" />
 
@@ -311,9 +311,9 @@ export default function WorkoutBuilder() {
             Loading workout...
           </div>
         ) : (
-          <div className="mt-6 grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="mt-6 grid w-full min-w-0 gap-6 lg:grid-cols-[1.05fr_0.95fr]">
             {/* Exercise picker */}
-            <section className="rounded-3xl border border-white/[0.07] bg-white/[0.025] p-4 sm:p-6">
+            <section className="w-full min-w-0 rounded-3xl border border-white/[0.07] bg-white/[0.025] p-4 sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#D4AF37]">
@@ -344,8 +344,8 @@ export default function WorkoutBuilder() {
               </div>
 
               {/* Muscle filter */}
-              <div className="mt-3 overflow-x-auto pb-2">
-                <div className="flex min-w-max gap-2">
+              <div className="mt-3">
+                <div className="flex flex-wrap gap-2">
                   {muscles.map((muscle) => {
                     const active = muscleFilter === muscle;
 
@@ -431,7 +431,7 @@ export default function WorkoutBuilder() {
             </section>
 
             {/* Workout form */}
-            <section className="rounded-3xl border border-[#D4AF37]/15 bg-gradient-to-br from-[#D4AF37]/10 via-white/[0.025] to-purple-900/10 p-4 sm:p-6">
+            <section className="w-full min-w-0 rounded-3xl border border-[#D4AF37]/15 bg-gradient-to-br from-[#D4AF37]/10 via-white/[0.025] to-purple-900/10 p-4 sm:p-6">
               <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#D4AF37]">
                 Step 2
               </p>
@@ -663,7 +663,7 @@ export default function WorkoutBuilder() {
 
       {/* Sticky save bar on mobile */}
       {!loading && (
-        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-white/[0.08] bg-[#070609]/95 px-4 py-3 backdrop-blur-xl lg:hidden">
+        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-white/[0.08] bg-[#070609]/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
           <div className="mx-auto flex max-w-6xl items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold">

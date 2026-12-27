@@ -1,10 +1,11 @@
 import { Suspense, lazy } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import VerifyEmail from "./pages/VerifyEmail";
+import ForgotPassword from "./pages/ForgotPassword";
 import Dashboard from "./pages/Dashboard";
 import Exercises from "./pages/Exercises";
 import Workouts from "./pages/Workouts";
@@ -28,7 +29,7 @@ const FormCheck = lazy(() => import("./pages/FormCheck"));
 
 function PageLoader() {
   return (
-    <div className="flex min-h-[60vh] items-center justify-center bg-[#070609] px-5 text-sm text-[#8F8998]">
+    <div className="flex min-h-[60dvh] items-center justify-center bg-[#070609] px-5 text-sm text-[#8F8998]">
       Loading AI Form Check...
     </div>
   );
@@ -43,11 +44,13 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/about" element={<About />} />
 
         {/* GymNance App */}
         <Route path="/app" element={<AppLayout />}>
-        <Route path="history" element={<WorkoutHistory />} />
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="history" element={<WorkoutHistory />} />
           <Route path="dashboard" element={<Dashboard />} />  
           <Route path="exercises" element={<Exercises />} />
           <Route
@@ -76,6 +79,7 @@ function App() {
           <Route path="ai-coach" element={<AICoach />} />
           <Route path="settings" element={<Settings />} />  
         </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

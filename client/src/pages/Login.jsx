@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { API_URL } from "../api";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import BackButton from "../components/BackButton";
 import { Eye, EyeOff, ArrowRight, Dumbbell } from "lucide-react";
 
 export default function Login() {
@@ -45,7 +46,7 @@ export default function Login() {
 
     if (!response.ok) {
       if (data.needsVerification) {
-        navigate("/verify-email", { state: { email } });
+        navigate("/verify-email", { state: { email: data.email || email } });
         return;
       }
 
@@ -53,13 +54,16 @@ export default function Login() {
       return;
     }
 
-    // Save authentication data
-    localStorage.setItem("token", data.token);
-    localStorage.setItem("user", JSON.stringify(data.user));
+    // Password is correct. Save the login and go to the dashboard.
+    if (data.token) {
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
+      navigate("/app/dashboard");
+      return;
+    }
 
-    // Go to the GymNance app
-    navigate("/app/dashboard");
-  } catch (error) {
+    setError("Something went wrong. Try again.");
+  } catch {
     setError("Unable to connect to the server.");
   } finally {
     setLoading(false);
@@ -67,7 +71,7 @@ export default function Login() {
 };
 
   return (
-    <main className="min-h-screen bg-[#070609] text-[#F7F3EA] relative overflow-hidden">
+    <main className="min-h-dvh bg-[#070609] text-[#F7F3EA] relative overflow-hidden">
 
       {/* =====================================================
           BACKGROUND GLOW
@@ -127,14 +131,11 @@ export default function Login() {
           TOP LOGO
          ===================================================== */}
 
-      <header className="absolute top-0 left-0 right-0">
+      <header className="absolute top-0 left-0 right-0 z-20">
 
-        <div className="max-w-7xl mx-auto px-6 py-6">
+        <div className="max-w-7xl mx-auto px-6 py-6 flex items-center justify-between gap-4">
 
-          <a
-            href="/"
-            className="text-2xl sm:text-3xl font-black tracking-tight"
-          >
+          <Link to="/" className="text-2xl sm:text-3xl font-black tracking-tight">
             <span className="text-[#F7F3EA]">
               Gym
             </span>
@@ -142,7 +143,9 @@ export default function Login() {
             <span className="text-[#D4AF37]">
               Nance
             </span>
-          </a>
+          </Link>
+
+          <BackButton to="/" />
 
         </div>
 
@@ -157,7 +160,7 @@ export default function Login() {
         className="
           relative
           z-10
-          min-h-screen
+          min-h-dvh
           flex
           items-center
           justify-center
@@ -333,8 +336,8 @@ export default function Login() {
                     Password
                   </label>
 
-                  <a
-                    href="#"
+                  <Link
+                    to="/forgot-password"
                     className="
                       text-xs
                       text-[#D4AF37]
@@ -343,7 +346,7 @@ export default function Login() {
                     "
                   >
                     Forgot password?
-                  </a>
+                  </Link>
 
                 </div>
 
@@ -499,8 +502,8 @@ export default function Login() {
 
               Don't have an account?{" "}
 
-              <a
-                href="/signup"
+              <Link
+                to="/signup"
                 className="
                   text-[#D4AF37]
                   font-semibold
@@ -509,7 +512,7 @@ export default function Login() {
                 "
               >
                 Create one
-              </a>
+              </Link>
 
             </p>
 

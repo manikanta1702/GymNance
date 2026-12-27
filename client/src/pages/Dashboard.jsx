@@ -30,10 +30,11 @@ function getDateKey(date) {
 }
 
 function formatActivityDate(dateKey) {
-  const date = new Date(`${dateKey}T12:00:00`);
+  const date = new Date(`${dateKey}T12:00:00+05:30`);
 
   return new Intl.DateTimeFormat("en-US", {
     weekday: "short",
+    timeZone: GYM_TIMEZONE,
   }).format(date);
 }
 
@@ -127,12 +128,12 @@ function calculateStreak(history) {
 
   let streak = 0;
 
-  const currentDate = new Date(`${today}T12:00:00`);
+  const currentDate = new Date(`${today}T12:00:00Z`);
 
   const hasToday = uniqueDays.includes(today);
 
   if (!hasToday) {
-    currentDate.setDate(currentDate.getDate() - 1);
+    currentDate.setUTCDate(currentDate.getUTCDate() - 1);
   }
 
   while (true) {
@@ -144,7 +145,7 @@ function calculateStreak(history) {
 
     streak += 1;
 
-    currentDate.setDate(currentDate.getDate() - 1);
+    currentDate.setUTCDate(currentDate.getUTCDate() - 1);
   }
 
   return streak;
@@ -167,23 +168,21 @@ function formatVolume(value) {
 function getLastSevenDays() {
   const days = [];
 
-  const today = new Date();
+  const todayKey = getDateKey(new Date());
 
-  const currentDay = today.getDay();
+  const todayUtc = new Date(`${todayKey}T12:00:00Z`);
+
+  const currentDay = todayUtc.getUTCDay();
 
   const daysFromMonday =
     currentDay === 0 ? 6 : currentDay - 1;
 
-  const monday = new Date(today);
-
-  monday.setDate(
-    today.getDate() - daysFromMonday
-  );
-
   for (let i = 0; i < 7; i += 1) {
-    const date = new Date(monday);
+    const date = new Date(todayUtc);
 
-    date.setDate(monday.getDate() + i);
+    date.setUTCDate(
+      todayUtc.getUTCDate() - daysFromMonday + i
+    );
 
     const dateKey = getDateKey(date);
 
@@ -206,7 +205,9 @@ export default function Dashboard() {
   const token = localStorage.getItem("token");
 
   const firstName =
-    user?.full_name?.split(" ")[0] || "Athlete";
+    user?.full_name?.split(" ")[0] ||
+    user?.fullName?.split(" ")[0] ||
+    "Athlete";
 
   const [dashboardData, setDashboardData] = useState(null);
   const [history, setHistory] = useState([]);
@@ -317,19 +318,19 @@ export default function Dashboard() {
   const workoutsLast7Days = useMemo(() => {
     const today = getDateKey(new Date());
 
-    const todayDate = new Date(
-      `${today}T12:00:00`
+    const todayUtc = new Date(
+      `${today}T12:00:00Z`
     );
 
-    const currentDay = todayDate.getDay();
+    const currentDay = todayUtc.getUTCDay();
 
     const daysFromMonday =
       currentDay === 0 ? 6 : currentDay - 1;
 
-    const monday = new Date(todayDate);
+    const monday = new Date(todayUtc);
 
-    monday.setDate(
-      todayDate.getDate() - daysFromMonday
+    monday.setUTCDate(
+      todayUtc.getUTCDate() - daysFromMonday
     );
 
     const mondayKey = getDateKey(monday);
@@ -410,7 +411,7 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#070609] text-[#F7F3EA]">
+      <div className="flex min-h-dvh items-center justify-center bg-[#070609] text-[#F7F3EA]">
         <div className="flex items-center gap-3 text-[#8F8998]">
 
           <Loader2
@@ -426,7 +427,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#070609] px-5 py-8 text-[#F7F3EA] sm:px-8 lg:px-10">
+    <div className="relative min-h-dvh overflow-hidden bg-[#070609] px-5 py-8 text-[#F7F3EA] sm:px-8 lg:px-10">
 
       {/* Background Glows */}
 

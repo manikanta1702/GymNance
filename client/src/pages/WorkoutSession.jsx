@@ -166,7 +166,7 @@ export default function WorkoutSession({ custom = false }) {
 
   if (custom && customLoading) {
     return (
-      <div className="min-h-screen bg-[#070609] px-5 py-10 text-[#F7F3EA] sm:px-8">
+      <div className="min-h-dvh bg-[#070609] px-5 py-10 text-[#F7F3EA] sm:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <Dumbbell size={40} className="mx-auto text-[#D4AF37]" />
 
@@ -182,7 +182,7 @@ export default function WorkoutSession({ custom = false }) {
 
   if (custom && customError) {
     return (
-      <div className="min-h-screen bg-[#070609] px-5 py-10 text-[#F7F3EA] sm:px-8">
+      <div className="min-h-dvh bg-[#070609] px-5 py-10 text-[#F7F3EA] sm:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <Dumbbell size={40} className="mx-auto text-[#D4AF37]" />
 
@@ -206,7 +206,7 @@ export default function WorkoutSession({ custom = false }) {
 
   if (!workout) {
     return (
-      <div className="min-h-screen bg-[#070609] px-5 py-10 text-[#F7F3EA] sm:px-8">
+      <div className="min-h-dvh bg-[#070609] px-5 py-10 text-[#F7F3EA] sm:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <Dumbbell
             size={40}
@@ -223,6 +223,32 @@ export default function WorkoutSession({ custom = false }) {
 
           <Link
             to="/app/workouts"
+            className="mt-7 inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-3 text-sm font-bold text-[#070609]"
+          >
+            <ArrowLeft size={16} />
+            Back to Workouts
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (workoutExercises.length === 0) {
+    return (
+      <div className="min-h-dvh bg-[#070609] px-5 py-10 text-[#F7F3EA] sm:px-8">
+        <div className="mx-auto max-w-3xl text-center">
+          <Dumbbell size={40} className="mx-auto text-[#D4AF37]" />
+
+          <h1 className="mt-5 text-3xl font-black">
+            No exercises in this workout
+          </h1>
+
+          <p className="mt-3 text-sm text-[#8F8998]">
+            Add at least one exercise before you start.
+          </p>
+
+          <Link
+            to={custom ? "/app/workouts/custom" : "/app/workouts"}
             className="mt-7 inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-3 text-sm font-bold text-[#070609]"
           >
             <ArrowLeft size={16} />
@@ -359,13 +385,11 @@ const totalVolume = Object.values(exerciseSets).reduce(
     setExerciseSets((previous) => ({
       ...previous,
 
-      [exercise.id]: [
-        {
-          weight: "",
-          reps: "",
-          completed: false,
-        },
-      ],
+      [exercise.id]: previous[exercise.id].map(() => ({
+        weight: "",
+        reps: "",
+        completed: false,
+      })),
     }));
   };
 
@@ -475,6 +499,14 @@ const totalVolume = Object.values(exerciseSets).reduce(
 
       const data = await response.json();
 
+      if (response.status === 401 || response.status === 403) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        setIsSaving(false);
+        navigate("/login", { replace: true });
+        return;
+      }
+
       if (!response.ok) {
         throw new Error(
           data.message ||
@@ -515,7 +547,7 @@ const totalVolume = Object.values(exerciseSets).reduce(
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#070609] px-4 py-6 text-[#F7F3EA] sm:px-8 lg:px-10">
+    <div className="relative min-h-dvh overflow-hidden bg-[#070609] px-4 py-6 text-[#F7F3EA] sm:px-8 lg:px-10">
 
       {/* Background glow */}
       <div className="pointer-events-none absolute right-[-180px] top-[-180px] h-[450px] w-[450px] rounded-full bg-purple-900/15 blur-[150px]" />

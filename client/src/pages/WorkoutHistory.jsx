@@ -159,7 +159,7 @@ export default function WorkoutHistory() {
   );
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#070609] px-4 py-7 text-[#F7F3EA] sm:px-8 lg:px-10">
+    <div className="relative min-h-dvh overflow-hidden bg-[#070609] px-4 py-7 text-[#F7F3EA] sm:px-8 lg:px-10">
 
       {/* Background glow */}
       <div className="pointer-events-none absolute right-[-180px] top-[-160px] h-[450px] w-[450px] rounded-full bg-purple-900/15 blur-[150px]" />

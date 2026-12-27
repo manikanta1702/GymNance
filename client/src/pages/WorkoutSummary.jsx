@@ -50,6 +50,8 @@ export default function WorkoutSummary() {
 
       const volume = sets.reduce(
         (total, set) => {
+          if (!set.completed) return total;
+
           const weight =
             Number(set.weight) || 0;
 
@@ -71,7 +73,7 @@ export default function WorkoutSummary() {
     .filter(Boolean);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#070609] px-5 py-8 text-[#F7F3EA] sm:px-8 lg:px-10">
+    <div className="relative min-h-dvh overflow-hidden bg-[#070609] px-5 py-8 text-[#F7F3EA] sm:px-8 lg:px-10">
 
       {/* Background */}
       <div className="pointer-events-none absolute left-1/2 top-[-180px] h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-purple-900/15 blur-[150px]" />

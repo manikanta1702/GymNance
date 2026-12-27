@@ -5,11 +5,17 @@ const { Pool } = require("pg");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const OpenAI = require("openai");
+const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
+const { validateEmail, normalizeEmail } = require("./emailValidation");
+const { sendOtpEmail } = require("./mailer");
+const { ensureOtpTable, createOtp, verifyOtp } = require("./otp");
 
 dotenv.config();
 
 const openai = new OpenAI({
-  apiKey: process.env.OPENROUTER_API_KEY,
+  apiKey: process.env.OPENROUTER_API_KEY || "missing-openrouter-key",
   baseURL: "https://openrouter.ai/api/v1",
   defaultHeaders: {
     "HTTP-Referer": "http://localhost:5173",
@@ -30,6 +36,11 @@ const pool = new Pool({
   port: process.env.DB_PORT,
 });
 
+// Do not stop the server when an idle database connection fails.
+pool.on("error", (error) => {
+  console.error("PostgreSQL pool error:", error.message);
+});
+
 // ==============================
 // DATABASE CONNECTION
 // ==============================
@@ -45,10 +56,74 @@ pool
   });
 
 // ==============================
+// EMAIL VERIFICATION COLUMNS
+// Old accounts stay verified. New accounts start unverified.
+// ==============================
+
+pool
+  .query(
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT TRUE`
+  )
+  .then(() =>
+    pool.query("ALTER TABLE users ALTER COLUMN email_verified SET DEFAULT FALSE")
+  )
+  .then(() =>
+    pool.query(
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_token TEXT"
+    )
+  )
+  .then(() =>
+    pool.query(
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_expires_at TIMESTAMPTZ"
+    )
+  )
+  .then(() =>
+    pool.query(
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0"
+    )
+  )
+  .then(() => console.log("Email verification columns ready"))
+  .catch((error) =>
+    console.error("Email verification column error:", error.message)
+  );
+
+ensureOtpTable(pool)
+  .then(() => console.log("Email OTP table ready"))
+  .catch((error) => console.error("Email OTP table error:", error.message));
+
+// Create any missing tables from schema.sql. Safe to run on every start.
+fs.promises
+  .readFile(path.join(__dirname, "schema.sql"), "utf8")
+  .then((sql) => pool.query(sql))
+  .then(() => console.log("Database tables ready"))
+  .catch((error) =>
+    console.error("Database table setup error:", error.message)
+  );
+
+// Create a 6-digit code for a user and send it by email.
+// alreadySent=true means a code went out less than 30 seconds ago.
+async function sendOtpForUser(user, purpose) {
+  const otp = await createOtp(pool, user.id, purpose);
+
+  if (!otp.ok) {
+    return { ok: true, alreadySent: true, waitSeconds: otp.waitSeconds };
+  }
+
+  const mail = await sendOtpEmail(user.email, user.full_name, otp.code, purpose);
+
+  if (!mail.ok) {
+    console.error("OTP email error:", mail.error);
+    return { ok: false, alreadySent: false };
+  }
+
+  return { ok: true, alreadySent: false };
+}
+
+// ==============================
 // JWT AUTHENTICATION MIDDLEWARE
 // ==============================
 
-function authenticateToken(req, res, next) {
+async function authenticateToken(req, res, next) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader) {
@@ -65,15 +140,42 @@ function authenticateToken(req, res, next) {
     });
   }
 
+  let decoded;
+
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    req.user = decoded;
-
-    next();
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch (error) {
     return res.status(403).json({
       message: "Invalid or expired token",
+    });
+  }
+
+  try {
+    // A password reset raises token_version. Older tokens stop working.
+    const result = await pool.query(
+      "SELECT token_version FROM users WHERE id = $1",
+      [decoded.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(403).json({
+        message: "Invalid or expired token",
+      });
+    }
+
+    if ((decoded.tv || 0) !== result.rows[0].token_version) {
+      return res.status(401).json({
+        message: "Session ended. Sign in again.",
+      });
+    }
+
+    req.user = decoded;
+    next();
+  } catch (error) {
+    console.error("Token check error:", error);
+
+    return res.status(500).json({
+      message: "Server error during authentication",
     });
   }
 }
@@ -102,9 +204,31 @@ app.post("/api/auth/signup", async (req, res) => {
       });
     }
 
+    if (typeof fullName !== "string" || fullName.trim().length > 100) {
+      return res.status(400).json({
+        message: "Name must be 100 characters or less",
+      });
+    }
+
+    if (typeof password !== "string" || password.length < 6) {
+      return res.status(400).json({
+        message: "Password must be at least 6 characters",
+      });
+    }
+
+    const emailCheck = await validateEmail(email);
+
+    if (!emailCheck.ok) {
+      return res.status(400).json({
+        message: emailCheck.message,
+      });
+    }
+
+    const cleanEmail = emailCheck.email;
+
     const existingUser = await pool.query(
       "SELECT id FROM users WHERE email = $1",
-      [email]
+      [cleanEmail]
     );
 
     if (existingUser.rows.length > 0) {
@@ -115,15 +239,31 @@ app.post("/api/auth/signup", async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
 
+    const cleanName = String(fullName).trim();
+
     const result = await pool.query(
-      `INSERT INTO users (full_name, email, password_hash)
-       VALUES ($1, $2, $3)
+      `INSERT INTO users (full_name, email, password_hash, email_verified)
+       VALUES ($1, $2, $3, FALSE)
        RETURNING id, full_name, email`,
-      [fullName, email, passwordHash]
+      [cleanName, cleanEmail, passwordHash]
     );
 
+    const mail = await sendOtpForUser(result.rows[0], "verify");
+
+    if (!mail.ok) {
+      // Do not keep an account that got no verification code.
+      await pool.query("DELETE FROM users WHERE id = $1", [
+        result.rows[0].id,
+      ]);
+
+      return res.status(502).json({
+        message: "Could not send the verification email. Try again later.",
+      });
+    }
+
     res.status(201).json({
-      message: "Account created successfully",
+      message: "Account created. Enter the 6-digit code we sent to your email.",
+      requiresVerification: true,
       user: result.rows[0],
     });
   } catch (error) {
@@ -151,7 +291,7 @@ app.post("/api/auth/login", async (req, res) => {
 
     const result = await pool.query(
       "SELECT * FROM users WHERE email = $1",
-      [email]
+      [normalizeEmail(email)]
     );
 
     if (result.rows.length === 0) {
@@ -173,10 +313,24 @@ app.post("/api/auth/login", async (req, res) => {
       });
     }
 
+    if (!user.email_verified) {
+      // Send a fresh code so the user can verify right away.
+      await sendOtpForUser(user, "verify");
+
+      return res.status(403).json({
+        message:
+          "Verify your email first. Enter the 6-digit code we sent to your email.",
+        needsVerification: true,
+        email: user.email,
+      });
+    }
+
+    // Password is correct. Sign the user in now. No email code on login.
     const token = jwt.sign(
       {
         id: user.id,
         email: user.email,
+        tv: user.token_version || 0,
       },
       process.env.JWT_SECRET,
       {
@@ -189,6 +343,7 @@ app.post("/api/auth/login", async (req, res) => {
       token,
       user: {
         id: user.id,
+        full_name: user.full_name,
         fullName: user.full_name,
         email: user.email,
       },
@@ -198,6 +353,222 @@ app.post("/api/auth/login", async (req, res) => {
 
     res.status(500).json({
       message: "Server error during login",
+    });
+  }
+});
+
+
+// ==============================
+// VERIFY EMAIL WITH OTP
+// ==============================
+
+app.post("/api/auth/verify-email", async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body?.email);
+    const code = String(req.body?.code || "").trim();
+
+    if (!email || !code) {
+      return res.status(400).json({
+        message: "Email and code are required",
+      });
+    }
+
+    const result = await pool.query(
+      "SELECT id, full_name, email, email_verified FROM users WHERE email = $1",
+      [email]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(400).json({
+        message: "Enter the 6-digit code from your email.",
+      });
+    }
+
+    const user = result.rows[0];
+
+    if (user.email_verified) {
+      return res.json({
+        message: "Email already verified. You can sign in now.",
+      });
+    }
+
+    const check = await verifyOtp(pool, user.id, "verify", code);
+
+    if (!check.ok) {
+      return res.status(400).json({ message: check.message });
+    }
+
+    await pool.query(
+      `UPDATE users
+          SET email_verified = TRUE,
+              verification_token = NULL,
+              verification_expires_at = NULL
+        WHERE id = $1`,
+      [user.id]
+    );
+
+    res.json({
+      message: "Email verified. You can sign in now.",
+    });
+  } catch (error) {
+    console.error("Verify email error:", error);
+
+    res.status(500).json({
+      message: "Server error during email verification",
+    });
+  }
+});
+
+// ==============================
+// RESEND VERIFICATION CODE
+// ==============================
+
+app.post("/api/auth/resend-verification", async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body?.email);
+
+    if (!email) {
+      return res.status(400).json({
+        message: "Email is required",
+      });
+    }
+
+    const result = await pool.query(
+      "SELECT id, full_name, email, email_verified FROM users WHERE email = $1",
+      [email]
+    );
+
+    if (result.rows.length > 0 && !result.rows[0].email_verified) {
+      const mail = await sendOtpForUser(result.rows[0], "verify");
+
+      if (!mail.ok) {
+        return res.status(502).json({
+          message: "Could not send the verification email. Try again later.",
+        });
+      }
+
+      if (mail.alreadySent) {
+        return res.status(429).json({
+          message: `Wait ${mail.waitSeconds} seconds before you ask for a new code.`,
+        });
+      }
+
+      return res.json({
+        message: "We sent a new 6-digit code to your email.",
+      });
+    }
+
+    res.json({
+      message: "If that email has an unverified account, a new code is on the way.",
+    });
+  } catch (error) {
+    console.error("Resend verification error:", error);
+
+    res.status(500).json({
+      message: "Server error while resending the email",
+    });
+  }
+});
+
+// ==============================
+// FORGOT PASSWORD
+// ==============================
+
+app.post("/api/auth/forgot-password", async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body?.email);
+
+    if (!email) {
+      return res.status(400).json({
+        message: "Email is required",
+      });
+    }
+
+    const result = await pool.query(
+      "SELECT id, full_name, email FROM users WHERE email = $1",
+      [email]
+    );
+
+    if (result.rows.length > 0) {
+      const mail = await sendOtpForUser(result.rows[0], "reset");
+
+      if (!mail.ok) {
+        return res.status(502).json({
+          message: "Could not send the reset email. Try again later.",
+        });
+      }
+    }
+
+    res.json({
+      message:
+        "If that email has an account, a 6-digit reset code is on the way.",
+      requiresOtp: true,
+    });
+  } catch (error) {
+    console.error("Forgot password error:", error);
+
+    res.status(500).json({
+      message: "Server error during password reset",
+    });
+  }
+});
+
+// ==============================
+// RESET PASSWORD WITH OTP
+// ==============================
+
+app.post("/api/auth/reset-password", async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body?.email);
+    const code = String(req.body?.code || "").trim();
+    const newPassword = req.body?.newPassword;
+
+    if (!email || !code || !newPassword) {
+      return res.status(400).json({
+        message: "Email, code and new password are required",
+      });
+    }
+
+    if (typeof newPassword !== "string" || newPassword.length < 6) {
+      return res.status(400).json({
+        message: "Password must be at least 6 characters",
+      });
+    }
+
+    const result = await pool.query(
+      "SELECT id, full_name, email FROM users WHERE email = $1",
+      [email]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(400).json({
+        message: "Enter the 6-digit code from your email.",
+      });
+    }
+
+    const user = result.rows[0];
+    const check = await verifyOtp(pool, user.id, "reset", code);
+
+    if (!check.ok) {
+      return res.status(400).json({ message: check.message });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+
+    // New password, and end every old login token for this account.
+    await pool.query(
+      "UPDATE users SET password_hash = $1, token_version = token_version + 1 WHERE id = $2",
+      [passwordHash, user.id]
+    );
+
+    res.json({
+      message: "Password updated. You can sign in with your new password.",
+    });
+  } catch (error) {
+    console.error("Reset password error:", error);
+
+    res.status(500).json({
+      message: "Server error while resetting the password",
     });
   }
 });
@@ -264,6 +635,20 @@ app.post("/api/workouts/sessions", authenticateToken, async (req, res) => {
       });
     }
 
+    const totals = [totalSets, totalReps, totalVolume].map((value) =>
+      value === undefined || value === null || value === ""
+        ? 0
+        : Number(value)
+    );
+
+    if (totals.some((value) => !Number.isFinite(value) || value < 0)) {
+      return res.status(400).json({
+        message: "Workout totals must be valid numbers",
+      });
+    }
+
+    const [safeTotalSets, safeTotalReps, safeTotalVolume] = totals;
+
     await client.query("BEGIN");
 
     // Create workout session
@@ -285,9 +670,9 @@ app.post("/api/workouts/sessions", authenticateToken, async (req, res) => {
         workoutId,
         workoutName,
         completedAt || new Date().toISOString(),
-        totalSets || 0,
-        totalReps || 0,
-        totalVolume || 0,
+        safeTotalSets,
+        safeTotalReps,
+        safeTotalVolume,
       ]
     );
 
@@ -296,6 +681,21 @@ app.post("/api/workouts/sessions", authenticateToken, async (req, res) => {
     // Save individual sets
     if (Array.isArray(sets)) {
       for (const set of sets) {
+        const exerciseId = Number(set?.exerciseId);
+        const setNumber = Number(set?.setNumber);
+        const weight = Number(set?.weight ?? 0);
+        const reps = Number(set?.reps ?? 0);
+
+        if (
+          !Number.isInteger(exerciseId) ||
+          !Number.isFinite(weight) ||
+          weight < 0 ||
+          !Number.isFinite(reps) ||
+          reps < 0
+        ) {
+          continue;
+        }
+
         await client.query(
           `INSERT INTO workout_sets
            (
@@ -309,11 +709,11 @@ app.post("/api/workouts/sessions", authenticateToken, async (req, res) => {
            VALUES ($1, $2, $3, $4, $5, $6)`,
           [
             sessionId,
-            set.exerciseId,
-            set.setNumber,
-            set.weight || 0,
-            set.reps || 0,
-            set.completed || false,
+            exerciseId,
+            Number.isInteger(setNumber) && setNumber > 0 ? setNumber : 1,
+            weight,
+            reps,
+            Boolean(set?.completed),
           ]
         );
       }
@@ -525,7 +925,7 @@ app.get("/api/workouts/progress", authenticateToken, async (req, res) => {
     const weeklyResult = await pool.query(
   `
   SELECT
-    (completed_at AT TIME ZONE 'Asia/Kolkata')::DATE AS workout_date,
+    TO_CHAR((completed_at AT TIME ZONE 'Asia/Kolkata')::DATE, 'YYYY-MM-DD') AS workout_date,
     COUNT(*)::INTEGER AS workout_count,
     COALESCE(SUM(total_volume), 0)::NUMERIC AS volume
   FROM workout_sessions
@@ -1232,6 +1632,18 @@ ${goal || "Not provided"}
             .slice(-20)
         : [];
 
+      // The client may send the new message inside history too. Keep one copy.
+      const lastHistory = conversationHistory[conversationHistory.length - 1];
+
+      if (
+        lastHistory &&
+        lastHistory.role === "user" &&
+        String(lastHistory.content || lastHistory.message || "").trim() ===
+          userMessage
+      ) {
+        conversationHistory.pop();
+      }
+
       const messages = [
         {
           role: "system",
@@ -1484,6 +1896,27 @@ app.put("/api/nutrition/profile", authenticateToken, async (req, res) => {
       });
     }
 
+    const goalValues = {
+      calorie_goal: Number(calorie_goal),
+      protein_goal: Number(protein_goal),
+      carbs_goal: Number(carbs_goal),
+      fats_goal: Number(fats_goal),
+      water_goal: Number(water_goal),
+    };
+
+    const invalidGoal = Object.entries(goalValues).some(([key, value]) => {
+      if (!Number.isFinite(value) || value <= 0) return true;
+      if (key === "calorie_goal") return value > 20000;
+      if (key === "water_goal") return value > 50;
+      return value > 2000;
+    });
+
+    if (invalidGoal) {
+      return res.status(400).json({
+        message: "Enter valid positive numbers for all nutrition goals",
+      });
+    }
+
     const result = await pool.query(
       `
       INSERT INTO nutrition_profiles (
@@ -1512,11 +1945,11 @@ app.put("/api/nutrition/profile", authenticateToken, async (req, res) => {
       `,
       [
         userId,
-        Number(calorie_goal),
-        Number(protein_goal),
-        Number(carbs_goal),
-        Number(fats_goal),
-        Number(water_goal),
+        goalValues.calorie_goal,
+        goalValues.protein_goal,
+        goalValues.carbs_goal,
+        goalValues.fats_goal,
+        goalValues.water_goal,
       ]
     );
 
@@ -1549,9 +1982,32 @@ app.post("/api/nutrition/meals", authenticateToken, async (req, res) => {
       quantity,
     } = req.body;
 
-    if (!mealType || !foodName) {
+    const cleanMealType = String(mealType || "").trim().slice(0, 40);
+    const cleanFoodName = String(foodName || "").trim().slice(0, 150);
+
+    if (!cleanMealType || !cleanFoodName) {
       return res.status(400).json({
         message: "Meal type and food name are required",
+      });
+    }
+
+    const mealValues = {
+      calories: Number(calories ?? 0),
+      protein: Number(protein ?? 0),
+      carbs: Number(carbs ?? 0),
+      fats: Number(fats ?? 0),
+      quantity: Number(quantity ?? 1),
+    };
+
+    const invalidMeal = Object.entries(mealValues).some(([key, value]) => {
+      if (!Number.isFinite(value) || value < 0) return true;
+      if (key === "quantity") return value <= 0 || value > 1000;
+      return value > 100000;
+    });
+
+    if (invalidMeal) {
+      return res.status(400).json({
+        message: "Enter valid numbers for calories and nutrients",
       });
     }
 
@@ -1572,13 +2028,13 @@ app.post("/api/nutrition/meals", authenticateToken, async (req, res) => {
       `,
       [
         userId,
-        mealType,
-        foodName,
-        calories || 0,
-        protein || 0,
-        carbs || 0,
-        fats || 0,
-        quantity || 1,
+        cleanMealType,
+        cleanFoodName,
+        mealValues.calories,
+        mealValues.protein,
+        mealValues.carbs,
+        mealValues.fats,
+        mealValues.quantity,
       ]
     );
 
@@ -1675,7 +2131,27 @@ app.post("/api/nutrition/water", authenticateToken, async (req, res) => {
 // SERVER
 // ==============================
 
-const PORT = process.env.PORT || 5000;
+const registerCustomWorkoutRoutes = require("./customWorkoutRoutes");
+
+registerCustomWorkoutRoutes(app, pool, authenticateToken);
+
+// Unknown routes return JSON instead of an HTML error page.
+app.use((req, res) => {
+  res.status(404).json({ message: "Not found" });
+});
+
+// Bad JSON bodies and other unexpected errors also return JSON.
+app.use((error, req, res, next) => {
+  if (error?.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "Invalid JSON body" });
+  }
+
+  console.error("Unhandled server error:", error);
+
+  res.status(500).json({ message: "Server error" });
+});
+
+const PORT = Number(process.env.PORT) || 5000;
 
 app.listen(PORT, () => {
   console.log(

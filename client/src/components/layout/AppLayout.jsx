@@ -1,5 +1,7 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import AIChatWidget from "../AIChatWidget";
+import BackButton from "../BackButton";
+import { API_URL } from "../../api";
 import {
   LayoutDashboard,
   Dumbbell,
@@ -19,8 +21,15 @@ import { useEffect, useState } from "react";
 export default function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const user = JSON.parse(localStorage.getItem("user") || "null");
+  let user = null;
+
+  try {
+    user = JSON.parse(localStorage.getItem("user") || "null");
+  } catch {
+    // Keep user as null when the saved value is not valid JSON.
+  }
 
   const hasToken = Boolean(localStorage.getItem("token"));
 
@@ -30,6 +39,36 @@ export default function AppLayout() {
       navigate("/login", { replace: true });
     }
   }, [hasToken, navigate]);
+
+  // Close the mobile menu after the page changes.
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  // Check the saved token on each page. If it is old or ended, sign out.
+  useEffect(() => {
+    if (!hasToken) return;
+
+    let active = true;
+
+    fetch(`${API_URL}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+    })
+      .then((response) => {
+        if (!active) return;
+
+        if (response.status === 401 || response.status === 403) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login", { replace: true });
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [location.pathname, hasToken, navigate]);
 
   if (!hasToken) {
     return null;
@@ -78,6 +117,22 @@ export default function AppLayout() {
     },
   ];
 
+  // Pages that do not have their own back link get one here.
+  const backTargets = {
+    "/app/dashboard": "/",
+    "/app/exercises": "/app/dashboard",
+    "/app/workouts": "/app/dashboard",
+    "/app/workouts/custom": "/app/workouts",
+    "/app/nutrition": "/app/dashboard",
+    "/app/history": "/app/dashboard",
+    "/app/progress": "/app/dashboard",
+    "/app/ai-coach": "/app/dashboard",
+    "/app/settings": "/app/dashboard",
+  };
+
+  const cleanPath = location.pathname.replace(/\/+$/, "") || "/app/dashboard";
+  const backTo = backTargets[cleanPath];
+
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -86,11 +141,11 @@ export default function AppLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-[#070609] text-[#F7F3EA]">
+    <div className="min-h-dvh bg-[#070609] text-[#F7F3EA]">
 
       {/* Mobile Header */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 h-16 border-b border-white/[0.08] bg-[#070609]/90 backdrop-blur-xl">
-        <div className="h-full px-5 flex items-center justify-between">
+      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 border-b border-white/[0.08] bg-[#070609]/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <div className="h-16 px-4 sm:px-5 flex items-center justify-between">
 
           <NavLink
             to="/app/dashboard"
@@ -171,7 +226,7 @@ export default function AppLayout() {
 
             <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/20 flex items-center justify-center">
               <span className="text-sm font-bold text-[#D4AF37]">
-                {user?.full_name
+                {(user?.full_name || user?.fullName)
                   ?.charAt(0)
                   ?.toUpperCase() || "U"}
               </span>
@@ -180,7 +235,7 @@ export default function AppLayout() {
             <div className="min-w-0">
 
               <p className="text-sm font-semibold truncate">
-                {user?.full_name || "User"}
+                {user?.full_name || user?.fullName || "User"}
               </p>
 
               <p className="text-[11px] text-[#5E5964] truncate">
@@ -214,9 +269,9 @@ export default function AppLayout() {
 
       {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 bg-[#070609] pt-20">
+        <div className="lg:hidden fixed inset-0 z-40 overflow-y-auto bg-[#070609] pt-[calc(5rem+env(safe-area-inset-top))] pb-[env(safe-area-inset-bottom)]">
 
-          <nav className="px-5 py-6 space-y-2">
+          <nav className="px-4 sm:px-6 py-6 space-y-2">
 
             {navigation.map((item) => {
               const Icon = item.icon;
@@ -271,7 +326,12 @@ export default function AppLayout() {
       )}
 
       {/* Main Content */}
-      <main className="lg:ml-64 min-h-screen pt-16 lg:pt-0">
+      <main className="min-h-dvh lg:ml-64 pt-[calc(4rem+env(safe-area-inset-top))] lg:pt-0">
+        {backTo && (
+          <div className="mx-auto w-full max-w-7xl px-4 pt-5 sm:px-8 lg:px-10">
+            <BackButton to={backTo} />
+          </div>
+        )}
         <Outlet />
       </main>
       <AIChatWidget />

@@ -424,8 +424,8 @@ const handleSaveGoals = async (event) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#08080b] text-[#f7f3ea]">
-        <div className="flex min-h-[70vh] items-center justify-center">
+      <div className="min-h-dvh bg-[#08080b] text-[#f7f3ea]">
+        <div className="flex min-h-[70dvh] items-center justify-center">
           <div className="flex items-center gap-3 text-sm text-zinc-500">
             <Loader2 className="h-5 w-5 animate-spin text-[#d4af37]" />
             Loading your nutrition...
@@ -436,7 +436,7 @@ const handleSaveGoals = async (event) => {
   }
 
   return (
-    <div className="min-h-screen bg-[#08080b] text-[#f7f3ea]">
+    <div className="min-h-dvh bg-[#08080b] text-[#f7f3ea]">
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
 
         {/* Header */}
@@ -1029,7 +1029,7 @@ const handleSaveGoals = async (event) => {
             </div>
 
             {/* Food entries */}
-            <div className="max-h-[55vh] overflow-y-auto p-6">
+            <div className="max-h-[55dvh] overflow-y-auto p-6">
 
               {viewingMeal.entries.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-white/10 bg-black/10 px-5 py-10 text-center">

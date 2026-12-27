@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Menu, X, ArrowRight } from "lucide-react";
 
 export default function Navbar() {
@@ -33,8 +34,8 @@ export default function Navbar() {
               LOGO
              ================================================= */}
 
-          <a
-            href="/"
+          <Link
+            to="/"
             onClick={closeMenu}
             className="
               relative
@@ -52,7 +53,7 @@ export default function Navbar() {
             <span className="text-[#D4AF37]">
               Nance
             </span>
-          </a>
+          </Link>
 
 
           {/* =================================================
@@ -69,8 +70,8 @@ export default function Navbar() {
             "
           >
 
-            <a
-              href="/"
+            <Link
+              to="/"
               className="
                 text-sm
                 text-[#F7F3EA]
@@ -79,10 +80,10 @@ export default function Navbar() {
               "
             >
               Home
-            </a>
+            </Link>
 
-            <a
-              href="/app/exercises"
+            <Link
+              to="/app/exercises"
               className="
                 text-sm
                 text-[#A8A3B2]
@@ -91,10 +92,10 @@ export default function Navbar() {
               "
             >
               Exercises
-            </a>
+            </Link>
 
-            <a
-              href="/app/workouts"
+            <Link
+              to="/app/workouts"
               className="
                 text-sm
                 text-[#A8A3B2]
@@ -103,10 +104,10 @@ export default function Navbar() {
               "
             >
               Workouts
-            </a>
+            </Link>
 
-            <a
-              href="/app/nutrition"
+            <Link
+              to="/app/nutrition"
               className="
                 text-sm
                 text-[#A8A3B2]
@@ -115,10 +116,10 @@ export default function Navbar() {
               "
             >
               Nutrition
-            </a>
+            </Link>
 
-            <a
-              href="/about"
+            <Link
+              to="/about"
               className="
                 text-sm
                 text-[#A8A3B2]
@@ -127,7 +128,7 @@ export default function Navbar() {
               "
             >
               About
-            </a>
+            </Link>
 
           </div>
 
@@ -145,8 +146,8 @@ export default function Navbar() {
             "
           >
 
-            <a
-              href="/login"
+            <Link
+              to="/login"
               className="
                 text-sm
                 text-[#F7F3EA]
@@ -155,10 +156,10 @@ export default function Navbar() {
               "
             >
               Login
-            </a>
+            </Link>
 
-            <a
-              href="/signup"
+            <Link
+              to="/signup"
               className="
                 group
                 inline-flex
@@ -189,7 +190,7 @@ export default function Navbar() {
                 "
               />
 
-            </a>
+            </Link>
 
           </div>
 
@@ -256,7 +257,7 @@ export default function Navbar() {
 
           <div
             className="
-              min-h-screen
+              min-h-dvh
               flex
               flex-col
               px-6
@@ -293,8 +294,8 @@ export default function Navbar() {
               "
             >
 
-              <a
-                href="/"
+              <Link
+                to="/"
                 onClick={closeMenu}
                 className="
                   text-1xl sm:text-2xl
@@ -305,10 +306,10 @@ export default function Navbar() {
                 "
               >
                 Home
-              </a>
+              </Link>
 
-              <a
-                href="/app/exercises"
+              <Link
+                to="/app/exercises"
                 onClick={closeMenu}
                 className="
                   text-1xl sm:text-2xl
@@ -319,10 +320,10 @@ export default function Navbar() {
                 "
               >
                 Exercises
-              </a>
+              </Link>
 
-              <a
-                href="/app/workouts"
+              <Link
+                to="/app/workouts"
                 onClick={closeMenu}
                 className="
                   text-1xl sm:text-2xl
@@ -333,10 +334,10 @@ export default function Navbar() {
                 "
               >
                 Workouts
-              </a>
+              </Link>
 
-              <a
-                href="/app/nutrition"
+              <Link
+                to="/app/nutrition"
                 onClick={closeMenu}
                 className="
                   text-1xl sm:text-2xl
@@ -347,10 +348,10 @@ export default function Navbar() {
                 "
               >
                 Nutrition
-              </a>
+              </Link>
 
-              <a
-                href="/about"
+              <Link
+                to="/about"
                 onClick={closeMenu}
                 className="
                   text-1xl sm:text-2xl
@@ -361,7 +362,7 @@ export default function Navbar() {
                 "
               >
                 About
-              </a>
+              </Link>
 
             </div>
 
@@ -375,8 +376,8 @@ export default function Navbar() {
 
             <div className="flex flex-col gap-4">
 
-              <a
-                href="/login"
+              <Link
+                to="/login"
                 onClick={closeMenu}
                 className="
                   flex
@@ -393,10 +394,10 @@ export default function Navbar() {
                 "
               >
                 Login
-              </a>
+              </Link>
 
-              <a
-                href="/signup"
+              <Link
+                to="/signup"
                 onClick={closeMenu}
                 className="
                   group
@@ -423,7 +424,7 @@ export default function Navbar() {
                   "
                 />
 
-              </a>
+              </Link>
 
             </div>
 

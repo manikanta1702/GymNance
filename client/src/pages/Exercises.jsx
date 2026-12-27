@@ -45,7 +45,7 @@ export default function Exercises() {
   }, [search, activeFilter]);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#070609] px-5 py-8 text-[#F7F3EA] sm:px-8 lg:px-10">
+    <div className="relative min-h-dvh overflow-hidden bg-[#070609] px-5 py-8 text-[#F7F3EA] sm:px-8 lg:px-10">
       {/* Background atmosphere */}
       <div className="pointer-events-none absolute right-[-180px] top-[-180px] h-[420px] w-[420px] rounded-full bg-purple-900/15 blur-[150px]" />
 
@@ -97,7 +97,7 @@ export default function Exercises() {
         </section>
 
         {/* Filters */}
-        <section className="mb-8 flex gap-2 overflow-x-auto pb-2">
+        <section className="mb-8 flex flex-wrap gap-2">
           {filters.map((filter) => (
             <button
               key={filter}
@@ -206,7 +206,7 @@ export default function Exercises() {
           onClick={() => setSelectedExercise(null)}
         >
           <div
-            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[#D4AF37]/15 bg-[#0C0B10] p-6 shadow-2xl sm:p-8"
+            className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[#D4AF37]/15 bg-[#0C0B10] p-6 shadow-2xl sm:p-8"
             onClick={(e) => e.stopPropagation()}
           >
             <button

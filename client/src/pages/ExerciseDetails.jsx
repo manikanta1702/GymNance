@@ -22,7 +22,7 @@ export default function ExerciseDetails() {
 
   if (!exercise) {
     return (
-      <div className="min-h-screen bg-[#070609] px-5 py-10 text-[#F7F3EA] sm:px-8 lg:px-10">
+      <div className="min-h-dvh bg-[#070609] px-5 py-10 text-[#F7F3EA] sm:px-8 lg:px-10">
         <div className="mx-auto max-w-3xl text-center">
           <Dumbbell
             size={40}
@@ -50,7 +50,7 @@ export default function ExerciseDetails() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#070609] px-5 py-8 text-[#F7F3EA] sm:px-8 lg:px-10">
+    <div className="relative min-h-dvh overflow-hidden bg-[#070609] px-5 py-8 text-[#F7F3EA] sm:px-8 lg:px-10">
       {/* Background atmosphere */}
       <div className="pointer-events-none absolute right-[-180px] top-[-180px] h-[450px] w-[450px] rounded-full bg-purple-900/15 blur-[150px]" />
 

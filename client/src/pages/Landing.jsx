@@ -1,10 +1,11 @@
 import { ArrowRight, Dumbbell, Heart, BarChart3 } from "lucide-react";
+import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import ThreeScene from "../components/ThreeScene";
 
 export default function Landing() {
   return (
-    <main className="min-h-screen bg-[#070609] text-[#F7F3EA] overflow-hidden">
+    <main className="min-h-dvh bg-[#070609] text-[#F7F3EA] overflow-hidden">
 
       {/* =====================================================
     PAGE-WIDE LUXURY PARTICLES
@@ -70,7 +71,7 @@ export default function Landing() {
       <section
         className="
           relative
-          min-h-screen
+          min-h-dvh
           flex
           items-center
         "
@@ -93,7 +94,8 @@ export default function Landing() {
           <div
             className="
               grid
-              grid-cols-[1.1fr_1fr]
+              grid-cols-1
+              sm:grid-cols-[1.1fr_1fr]
               items-center
               gap-x-2
               gap-y-8
@@ -131,8 +133,9 @@ export default function Landing() {
               {/* Main heading */}
               <h1
                 className="
-                  text-[2rem]
-                  sm:text-6xl
+                  text-[2.35rem]
+                  sm:text-5xl
+                  md:text-6xl
                   lg:text-7xl
                   xl:text-8xl
                   font-black
@@ -145,8 +148,13 @@ export default function Landing() {
 
                 <br />
 
-                <span className="text-[#D4AF37]">
+                <span className="inline-flex items-center gap-2 text-[#D4AF37] sm:gap-3">
                   SMARTER.
+                  <Dumbbell
+                    aria-hidden="true"
+                    strokeWidth={2.5}
+                    className="h-[0.72em] w-[0.72em] shrink-0 -translate-y-[0.04em]"
+                  />
                 </span>
 
               </h1>
@@ -158,9 +166,10 @@ export default function Landing() {
             <div
               className="
                 relative
-                h-[170px]
-                sm:h-[300px]
+                h-[220px]
                 w-full
+                sm:h-[300px]
+                md:h-[360px]
                 lg:col-start-2
                 lg:row-start-1
                 lg:row-span-2
@@ -174,7 +183,7 @@ export default function Landing() {
 
 
             {/* DESCRIPTION + BUTTONS + STATS */}
-            <div className="col-span-2 min-w-0 lg:col-start-1 lg:row-start-2 lg:max-w-2xl">
+            <div className="min-w-0 sm:col-span-2 lg:col-start-1 lg:row-start-2 lg:max-w-2xl">
 
               {/* Description */}
               <p
@@ -208,8 +217,8 @@ export default function Landing() {
               >
 
                 {/* Start Training */}
-                <a
-                  href="/signup"
+                <Link
+                  to="/signup"
                   className="
                     group
                     inline-flex
@@ -241,12 +250,12 @@ export default function Landing() {
                     "
                   />
 
-                </a>
+                </Link>
 
 
                 {/* Explore Exercises */}
-                <a
-                  href="/app/exercises"
+                <Link
+                  to="/app/exercises"
                   className="
                     inline-flex
                     items-center
@@ -267,7 +276,7 @@ export default function Landing() {
                   "
                 >
                   Explore Exercises
-                </a>
+                </Link>
 
               </div>
 
@@ -318,7 +327,7 @@ export default function Landing() {
 
                   <div>
                     <p className="text-xl font-bold">
-                      500+
+                      50+
                     </p>
 
                     <p className="text-xs text-[#A8A3B2]">

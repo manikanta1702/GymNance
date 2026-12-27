@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import {
   Bot,
   Send,
@@ -26,6 +27,13 @@ const QUICK_PROMPTS = [
 ];
 
 export default function AIChatWidget() {
+  const { pathname } = useLocation();
+
+  // The workout builder has a sticky save bar on small screens.
+  // Lift the chat button so it does not cover the Save button.
+  const hasStickySaveBar =
+    /^\/app\/workouts\/custom\/(new|[^/]+\/edit)$/.test(pathname);
+
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -131,8 +139,8 @@ export default function AIChatWidget() {
           body: JSON.stringify({
             message: trimmedMessage,
 
-            // Send the complete conversation.
-            history: conversation.map((item) => ({
+            // Send the earlier messages. The server adds the new message.
+            history: conversation.slice(0, -1).map((item) => ({
               role: item.role,
               content: item.content,
             })),
@@ -240,8 +248,13 @@ export default function AIChatWidget() {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="
-            fixed bottom-6 right-6 z-[100]
+          className={`
+            fixed right-5 z-[100] sm:right-6
+            ${
+              hasStickySaveBar
+                ? "bottom-[calc(6rem+env(safe-area-inset-bottom))] lg:bottom-6"
+                : "bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:bottom-6"
+            }
             flex h-14 w-14 items-center justify-center
             rounded-full
             bg-gradient-to-br from-[#D4AF37] to-[#F3D58A]
@@ -249,7 +262,7 @@ export default function AIChatWidget() {
             shadow-[0_0_30px_rgba(212,175,55,0.35)]
             transition-all duration-300
             hover:scale-110
-          "
+          `}
           aria-label="Open GymNance AI Coach"
         >
           <Bot
@@ -267,17 +280,25 @@ export default function AIChatWidget() {
         <div
           className="
             fixed
-            bottom-4 right-4
+            inset-x-0 bottom-0
             z-[100]
             flex flex-col
-            h-[min(700px,calc(100vh-32px))]
-            w-[410px]
-            max-w-[calc(100vw-20px)]
+            h-[min(88dvh,700px)]
+            w-full
             overflow-hidden
-            rounded-3xl
+            rounded-t-3xl
             border border-white/10
+            border-b-0
             bg-[#0b090d]
+            pb-[env(safe-area-inset-bottom)]
             shadow-[0_20px_100px_rgba(0,0,0,0.7)]
+            sm:inset-x-auto
+            sm:bottom-4 sm:right-4
+            sm:h-[min(700px,calc(100dvh-32px))]
+            sm:w-[410px]
+            sm:max-w-[calc(100vw-20px)]
+            sm:rounded-3xl
+            sm:border-b
           "
         >
 

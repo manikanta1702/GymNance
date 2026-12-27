@@ -1,4 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { API_URL } from "../api";
 import {
   Activity,
@@ -215,8 +225,22 @@ export default function Progress() {
     (day) => day.workoutCount > 0
   ).length;
 
+  const chartData = useMemo(
+    () =>
+      activityDays.map((day) => ({
+        label: day.date.toLocaleDateString("en-IN", {
+          weekday: "short",
+        }),
+        workouts: day.workoutCount,
+        volume: day.volume,
+      })),
+    [activityDays]
+  );
+
+  const hasActivity = activeDays > 0 || maxWeeklyVolume > 0;
+
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#070609] px-4 py-7 text-[#F7F3EA] sm:px-8 lg:px-10">
+    <div className="relative min-h-dvh overflow-hidden bg-[#070609] px-4 py-7 text-[#F7F3EA] sm:px-8 lg:px-10">
 
       {/* Background glow */}
       <div className="pointer-events-none absolute right-[-180px] top-[-160px] h-[450px] w-[450px] rounded-full bg-purple-900/15 blur-[150px]" />
@@ -511,18 +535,18 @@ export default function Progress() {
 
             </section>
 
-            {/* Volume */}
+            {/* Weekly Graph */}
             <section className="mt-6 rounded-3xl border border-white/[0.07] bg-white/[0.025] p-5 sm:p-7">
 
               <div className="flex items-center justify-between">
 
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#5E5964]">
-                    Training Load
+                    Last 7 Days
                   </p>
 
                   <h2 className="mt-1 text-xl font-black">
-                    Volume Overview
+                    Training Graph
                   </h2>
                 </div>
 
@@ -533,61 +557,91 @@ export default function Progress() {
 
               </div>
 
-              {maxWeeklyVolume > 0 ? (
-                <div className="mt-8 space-y-4">
+              <div className="mt-4 flex flex-wrap gap-4 text-[11px] text-[#8F8998]">
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#D4AF37]" />
+                  Workouts
+                </span>
 
-                  {activityDays.map((day) => {
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#A78BFA]" />
+                  Volume
+                </span>
+              </div>
 
-                    const width =
-                      maxWeeklyVolume > 0
-                        ? (day.volume /
-                            maxWeeklyVolume) *
-                          100
-                        : 0;
+              {hasActivity ? (
+                <div className="mt-5 h-64 w-full sm:h-80">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart
+                      data={chartData}
+                      margin={{ top: 8, right: 4, left: -18, bottom: 0 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="rgba(255,255,255,0.06)"
+                        vertical={false}
+                      />
 
-                    return (
-                      <div
-                        key={`volume-${day.dateKey}`}
-                      >
+                      <XAxis
+                        dataKey="label"
+                        tick={{ fill: "#8F8998", fontSize: 11 }}
+                        tickLine={false}
+                        axisLine={{ stroke: "rgba(255,255,255,0.08)" }}
+                      />
 
-                        <div className="mb-2 flex items-center justify-between">
+                      <YAxis
+                        yAxisId="workouts"
+                        allowDecimals={false}
+                        tick={{ fill: "#8F8998", fontSize: 11 }}
+                        tickLine={false}
+                        axisLine={false}
+                        width={40}
+                      />
 
-                          <span className="text-xs font-semibold text-[#8F8998]">
-                            {day.date.toLocaleDateString(
-                              "en-IN",
-                              {
-                                weekday: "short",
-                                day: "numeric",
-                                month: "short",
-                                timeZone: "Asia/Kolkata",
-                              }
-                            )}
-                          </span>
+                      <YAxis
+                        yAxisId="volume"
+                        orientation="right"
+                        tick={{ fill: "#8F8998", fontSize: 11 }}
+                        tickLine={false}
+                        axisLine={false}
+                        width={48}
+                      />
 
-                          <span className="text-xs font-bold text-[#D4AF37]">
-                            {day.volume}
-                          </span>
+                      <Tooltip
+                        contentStyle={{
+                          background: "#0B0A0F",
+                          border: "1px solid rgba(255,255,255,0.1)",
+                          borderRadius: 12,
+                          fontSize: 12,
+                          color: "#F7F3EA",
+                        }}
+                        labelStyle={{ color: "#8F8998" }}
+                      />
 
-                        </div>
+                      <Bar
+                        yAxisId="workouts"
+                        dataKey="workouts"
+                        name="Workouts"
+                        fill="#D4AF37"
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={26}
+                      />
 
-                        <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
-
-                          <div
-                            className="h-full rounded-full bg-[#D4AF37] transition-all duration-500"
-                            style={{
-                              width: `${width}%`,
-                            }}
-                          />
-
-                        </div>
-
-                      </div>
-                    );
-                  })}
-
+                      <Line
+                        yAxisId="volume"
+                        type="monotone"
+                        dataKey="volume"
+                        name="Volume"
+                        stroke="#A78BFA"
+                        strokeWidth={2}
+                        dot={{ r: 3, fill: "#A78BFA" }}
+                        activeDot={{ r: 5 }}
+                      />
+                    </ComposedChart>
+                  </ResponsiveContainer>
                 </div>
               ) : (
-                <div className="mt-8 rounded-2xl border border-white/[0.06] bg-black/20 p-8 text-center">
+                <div className="mt-6 rounded-2xl border border-white/[0.06] bg-black/20 p-8 text-center">
 
                   <TrendingUp
                     size={25}
@@ -595,12 +649,11 @@ export default function Progress() {
                   />
 
                   <p className="mt-3 text-sm font-semibold">
-                    No training volume yet
+                    No training data yet
                   </p>
 
                   <p className="mt-1 text-xs text-[#8F8998]">
-                    Log weighted sets to see your volume
-                    trend.
+                    Complete a workout to see your weekly graph.
                   </p>
 
                 </div>
